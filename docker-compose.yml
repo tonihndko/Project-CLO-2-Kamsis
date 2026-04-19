@@ -1,0 +1,68 @@
+# Docker Compose untuk Project CLO 2 - Kamsis
+# Menjalankan PHP + Apache dan MySQL dalam container terpisah
+
+services:
+  # Service Web Server (PHP + Apache)
+  web:
+    build: .
+    container_name: kamsis-web
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - DB_USER=root
+      - DB_PASSWORD=kamsis_password
+      - DB_NAME=login_db
+    volumes:
+      - ./:/var/www/html/
+    restart: unless-stopped
+    networks:
+      - kamsis-network
+
+  # Service Database (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: kamsis-db
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: kamsis_password
+      MYSQL_DATABASE: login_db
+    volumes:
+      - kamsis-db-data:/var/lib/mysql
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pkamsis_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - kamsis-network
+
+  # Service phpMyAdmin (opsional, untuk mengelola database via browser)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: kamsis-phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: kamsis_password
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - kamsis-network
+
+volumes:
+  kamsis-db-data:
+
+networks:
+  kamsis-network:
+    driver: bridge
