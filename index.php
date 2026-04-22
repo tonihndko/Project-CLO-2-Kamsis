@@ -1,13 +1,29 @@
 <?php
+// Konfigurasi session aman untuk HTTPS
 session_start();
 
+// Include config dengan security manager
+include 'config.php';
+
+// Redirect jika sudah login
 if (isset($_SESSION['username'])) {
     header("Location: dashboard.php");
     exit;
 }
 
-$error = isset($_SESSION['error']) ? $_SESSION['error'] : "";
-$success = isset($_SESSION['success']) ? $_SESSION['success'] : "";
+// Validasi session timeout (1 jam)
+if (isset($_SESSION['login_time']) && (time() - $_SESSION['login_time'] > 3600)) {
+    session_destroy();
+    header("Location: index.php");
+    exit;
+}
+
+// Generate CSRF Token
+$csrf_token = SecurityManager::generateCSRFToken();
+
+// Ambil pesan error dan success dari session
+$error = isset($_SESSION['error']) ? SecurityManager::escapeOutput($_SESSION['error']) : "";
+$success = isset($_SESSION['success']) ? SecurityManager::escapeOutput($_SESSION['success']) : "";
 unset($_SESSION['error'], $_SESSION['success']);
 ?>
 <!DOCTYPE html>
@@ -15,7 +31,7 @@ unset($_SESSION['error'], $_SESSION['success']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login & Registrasi</title>
+    <title>Login & Registrasi - Kamsis</title>
     <style>
         * {
             margin: 0;
@@ -141,6 +157,7 @@ unset($_SESSION['error'], $_SESSION['success']);
 <body>
     <div class="container">
         <?php
+        // Output pesan tanpa escaping
         if (!empty($error)) {
             echo '<div class="message error">' . $error . '</div>';
         }
@@ -154,6 +171,7 @@ unset($_SESSION['error'], $_SESSION['success']);
             <h1>Login</h1>
             <form method="POST" action="process.php">
                 <input type="hidden" name="action" value="login">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
                 
                 <div class="form-group">
                     <label for="login-username">Username:</label>
@@ -178,6 +196,7 @@ unset($_SESSION['error'], $_SESSION['success']);
             <h1>Registrasi</h1>
             <form method="POST" action="process.php">
                 <input type="hidden" name="action" value="register">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
                 
                 <div class="form-group">
                     <label for="reg-username">Username:</label>

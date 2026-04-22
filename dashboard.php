@@ -1,5 +1,9 @@
 <?php
+// Konfigurasi session aman untuk HTTPS
 session_start();
+
+// Include config dengan security manager
+include 'config.php';
 
 // Cek apakah user sudah login
 if (!isset($_SESSION['username'])) {
@@ -7,12 +11,35 @@ if (!isset($_SESSION['username'])) {
     exit;
 }
 
-// Proses Logout
-if (isset($_GET['action']) && $_GET['action'] == 'logout') {
+// Validasi session timeout (1 jam)
+if (isset($_SESSION['login_time']) && (time() - $_SESSION['login_time'] > 3600)) {
     session_destroy();
     header("Location: index.php");
     exit;
 }
+
+// Proses Logout
+if (isset($_GET['action']) && $_GET['action'] == 'logout') {
+    // Clear session
+    $_SESSION = array();
+    
+    // Destroy session
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000,
+            $params["path"], $params["domain"],
+            $params["secure"], $params["httponly"]
+        );
+    }
+    
+    session_destroy();
+    header("Location: index.php");
+    exit;
+}
+
+// Escape username untuk output (XSS Prevention)
+$username = SecurityManager::escapeOutput($_SESSION['username']);
+?>
 ?>
 
 <!DOCTYPE html>
@@ -134,13 +161,13 @@ if (isset($_GET['action']) && $_GET['action'] == 'logout') {
         </div>
 
         <h1>Dashboard</h1>
-        <div class="welcome-text">Halo, <?php echo htmlspecialchars($_SESSION['username']); ?>! 👋</div>
+        <div class="welcome-text">Halo, <?php echo $username; ?>! 👋</div>
 
         <div class="info-box">
             <strong>Informasi Akun:</strong>
-            <p><strong>Username:</strong> <?php echo htmlspecialchars($_SESSION['username']); ?></p>
+            <p><strong>Username:</strong> <?php echo $username; ?></p>
             <p><strong>Status:</strong> Login</p>
-            <p><strong>Session ID:</strong> <?php echo session_id(); ?></p>
+            <p><strong>Session ID:</strong> <?php echo htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
 
         <div class="button-group">

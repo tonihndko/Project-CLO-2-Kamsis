@@ -1,13 +1,15 @@
 # Docker Compose untuk Project CLO 2 - Kamsis
-# Menjalankan PHP + Apache dan MySQL dalam container terpisah
+# Nama: Handoko | NIM: xxx022
+# Menjalankan PHP + Apache (HTTPS) dan MySQL dalam container terpisah
 
 services:
-  # Service Web Server (PHP + Apache)
+  # Service Web Server (PHP + Apache + SSL)
   web:
     build: .
-    container_name: kamsis-web
+    container_name: Handoko022-web
     ports:
-      - "8080:80"
+      - "8000:80"
+      - "8443:443"
     depends_on:
       db:
         condition: service_healthy
@@ -20,12 +22,13 @@ services:
       - ./:/var/www/html/
     restart: unless-stopped
     networks:
-      - kamsis-network
+      kamsis-network:
+        ipv4_address: 192.168.1.22
 
   # Service Database (MySQL)
   db:
     image: mysql:8.0
-    container_name: kamsis-db
+    container_name: Handoko022-db
     ports:
       - "3307:3306"
     environment:
@@ -41,12 +44,13 @@ services:
       retries: 5
     restart: unless-stopped
     networks:
-      - kamsis-network
+      kamsis-network:
+        ipv4_address: 192.168.1.2
 
   # Service phpMyAdmin (opsional, untuk mengelola database via browser)
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
-    container_name: kamsis-phpmyadmin
+    container_name: Handoko022-phpmyadmin
     ports:
       - "8081:80"
     environment:
@@ -58,7 +62,8 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - kamsis-network
+      kamsis-network:
+        ipv4_address: 192.168.1.3
 
 volumes:
   kamsis-db-data:
@@ -66,3 +71,7 @@ volumes:
 networks:
   kamsis-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+          gateway: 192.168.1.1
